@@ -1,0 +1,30 @@
+{
+  "name": "bibliocloud-backend",
+  "version": "1.0.0",
+  "description": "This is the backend of the BiblioCloud application",
+  "main": "index.js",
+  "scripts": {
+    "dev": "tsx watch src/app.ts",
+    "build": "tsc",
+    "start": "node dist/app.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "env-var": "^7.5.0",
+    "express": "^5.3.0",
+    "mongoose": "^9.12.3"
+  }
+}
