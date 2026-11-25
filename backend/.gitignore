@@ -1,4 +1,19 @@
-dist/
+# Dependencies & Build
 node_modules/
+dist/
+*.tsbuildinfo
 
+# Environment Variables
 .env
+.env.*
+!.env.example
+
+# Logs & Coverage
+logs/
+*.log
+npm-debug.log*
+coverage/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
