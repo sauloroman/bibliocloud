@@ -10,6 +10,7 @@ export interface BooksState {
   limit: number;
   totalPages: number;
   isLoading: boolean;
+  isSaving: boolean;
   errorMessage: string | null;
 }
 
@@ -21,6 +22,7 @@ const initialState: BooksState = {
   limit: 20,
   totalPages: 0,
   isLoading: false,
+  isSaving: false,
   errorMessage: null,
 };
 
@@ -46,8 +48,35 @@ export const booksSlice = createSlice({
       state.isLoading = false;
       state.errorMessage = null;
     },
+    onStartSavingBook: (state) => {
+      state.isSaving = true;
+    },
+    onStopSavingBook: (state) => {
+      state.isSaving = false;
+    },
+    onAddBook: (state, { payload }: PayloadAction<Book>) => {
+      state.books.unshift(payload);
+      state.total += 1;
+      state.isSaving = false;
+    },
+    onUpdateBook: (state, { payload }: PayloadAction<Book>) => {
+      state.books = state.books.map((book) => (book.id === payload.id ? payload : book));
+      if (state.selectedBook?.id === payload.id) {
+        state.selectedBook = payload;
+      }
+      state.isSaving = false;
+    },
+    onDeleteBook: (state, { payload }: PayloadAction<string>) => {
+      state.books = state.books.filter((book) => book.id !== payload);
+      state.total = Math.max(0, state.total - 1);
+      if (state.selectedBook?.id === payload) {
+        state.selectedBook = null;
+      }
+      state.isSaving = false;
+    },
     onSetBooksError: (state, { payload }: PayloadAction<string>) => {
       state.isLoading = false;
+      state.isSaving = false;
       state.errorMessage = payload;
     },
     onClearBooksError: (state) => {
@@ -60,6 +89,11 @@ export const {
   onStartLoadingBooks,
   onSetBooks,
   onSetSelectedBook,
+  onStartSavingBook,
+  onStopSavingBook,
+  onAddBook,
+  onUpdateBook,
+  onDeleteBook,
   onSetBooksError,
   onClearBooksError,
 } = booksSlice.actions;

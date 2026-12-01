@@ -1,11 +1,31 @@
-import { useEffect } from 'react';
-import type { Author } from '../types/author.types';
+import { useCallback, useEffect } from 'react';
+import type {
+  Author,
+  CreateAuthorPayload,
+  UpdateAuthorPayload,
+} from '../types/author.types';
 import { useAuthorsStore } from './useAuthorsStore';
+import { useConfirmDialog } from './useConfirmDialog';
+import { useModal } from './useModal';
 import { useQueryControls } from './useQueryControls';
 
 export const useAuthorsPage = () => {
-  const { authors, total, page, totalPages, isLoading, errorMessage, startLoadingAuthors } =
-    useAuthorsStore();
+  const {
+    authors,
+    total,
+    page,
+    totalPages,
+    isLoading,
+    isSaving,
+    errorMessage,
+    startLoadingAuthors,
+    startSavingAuthor,
+    startEditingAuthor,
+    startRemovingAuthor,
+  } = useAuthorsStore();
+
+  const formModal = useModal<Author>('author-form');
+  const deleteDialog = useConfirmDialog<Author>('author-delete');
 
   const {
     searchTerm,
@@ -30,17 +50,40 @@ export const useAuthorsPage = () => {
     });
   }, [debouncedSearch, sort, currentPage, limit, startLoadingAuthors]);
 
+  const handleSaveAuthor = useCallback(
+    async (payload: CreateAuthorPayload | UpdateAuthorPayload) => {
+      if (formModal.selectedItem) {
+        await startEditingAuthor(formModal.selectedItem.id, payload as UpdateAuthorPayload);
+      } else {
+        await startSavingAuthor(payload as CreateAuthorPayload);
+      }
+      formModal.close();
+    },
+    [formModal, startEditingAuthor, startSavingAuthor]
+  );
+
+  const handleConfirmDelete = useCallback(() => {
+    return deleteDialog.confirm(async (author) => {
+      await startRemovingAuthor(author.id);
+    });
+  }, [deleteDialog, startRemovingAuthor]);
+
   return {
     authors,
     total,
     page,
     totalPages,
     isLoading,
+    isSaving,
     errorMessage,
     searchTerm,
     sort,
+    formModal,
+    deleteDialog,
     setPage,
     handleSearchChange,
     handleToggleSort,
+    handleSaveAuthor,
+    handleConfirmDelete,
   };
 };

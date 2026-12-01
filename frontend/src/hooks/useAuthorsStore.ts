@@ -1,14 +1,33 @@
 import { useCallback } from 'react';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { onClearAuthorsError } from '../store/slices/authors.slice';
-import { startGetAuthorById, startGetAuthors } from '../store/thunks/authors.thunks';
-import type { Author } from '../types/author.types';
+import {
+  startCreateAuthor,
+  startDeleteAuthor,
+  startGetAuthorById,
+  startGetAuthors,
+  startUpdateAuthor,
+} from '../store/thunks/authors.thunks';
+import type {
+  Author,
+  CreateAuthorPayload,
+  UpdateAuthorPayload,
+} from '../types/author.types';
 import type { QueryPayload } from '../types/query.types';
 
 export const useAuthorsStore = () => {
   const dispatch = useAppDispatch();
-  const { authors, selectedAuthor, total, page, limit, totalPages, isLoading, errorMessage } =
-    useAppSelector((state) => state.authors);
+  const {
+    authors,
+    selectedAuthor,
+    total,
+    page,
+    limit,
+    totalPages,
+    isLoading,
+    isSaving,
+    errorMessage,
+  } = useAppSelector((state) => state.authors);
 
   const startLoadingAuthors = useCallback(
     (query?: QueryPayload<Author>) => {
@@ -20,6 +39,27 @@ export const useAuthorsStore = () => {
   const startLoadingAuthorById = useCallback(
     (id: string) => {
       return dispatch(startGetAuthorById(id));
+    },
+    [dispatch]
+  );
+
+  const startSavingAuthor = useCallback(
+    (payload: CreateAuthorPayload) => {
+      return dispatch(startCreateAuthor(payload));
+    },
+    [dispatch]
+  );
+
+  const startEditingAuthor = useCallback(
+    (id: string, payload: UpdateAuthorPayload) => {
+      return dispatch(startUpdateAuthor(id, payload));
+    },
+    [dispatch]
+  );
+
+  const startRemovingAuthor = useCallback(
+    (id: string) => {
+      return dispatch(startDeleteAuthor(id));
     },
     [dispatch]
   );
@@ -36,9 +76,13 @@ export const useAuthorsStore = () => {
     limit,
     totalPages,
     isLoading,
+    isSaving,
     errorMessage,
     startLoadingAuthors,
     startLoadingAuthorById,
+    startSavingAuthor,
+    startEditingAuthor,
+    startRemovingAuthor,
     clearAuthorsError,
   };
 };

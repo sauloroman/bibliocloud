@@ -10,6 +10,7 @@ export interface AuthorsState {
   limit: number;
   totalPages: number;
   isLoading: boolean;
+  isSaving: boolean;
   errorMessage: string | null;
 }
 
@@ -21,6 +22,7 @@ const initialState: AuthorsState = {
   limit: 20,
   totalPages: 0,
   isLoading: false,
+  isSaving: false,
   errorMessage: null,
 };
 
@@ -46,8 +48,37 @@ export const authorsSlice = createSlice({
       state.isLoading = false;
       state.errorMessage = null;
     },
+    onStartSavingAuthor: (state) => {
+      state.isSaving = true;
+    },
+    onStopSavingAuthor: (state) => {
+      state.isSaving = false;
+    },
+    onAddAuthor: (state, { payload }: PayloadAction<Author>) => {
+      state.authors.unshift(payload);
+      state.total += 1;
+      state.isSaving = false;
+    },
+    onUpdateAuthor: (state, { payload }: PayloadAction<Author>) => {
+      state.authors = state.authors.map((author) =>
+        author.id === payload.id ? payload : author
+      );
+      if (state.selectedAuthor?.id === payload.id) {
+        state.selectedAuthor = payload;
+      }
+      state.isSaving = false;
+    },
+    onDeleteAuthor: (state, { payload }: PayloadAction<string>) => {
+      state.authors = state.authors.filter((author) => author.id !== payload);
+      state.total = Math.max(0, state.total - 1);
+      if (state.selectedAuthor?.id === payload) {
+        state.selectedAuthor = null;
+      }
+      state.isSaving = false;
+    },
     onSetAuthorsError: (state, { payload }: PayloadAction<string>) => {
       state.isLoading = false;
+      state.isSaving = false;
       state.errorMessage = payload;
     },
     onClearAuthorsError: (state) => {
@@ -60,6 +91,11 @@ export const {
   onStartLoadingAuthors,
   onSetAuthors,
   onSetSelectedAuthor,
+  onStartSavingAuthor,
+  onStopSavingAuthor,
+  onAddAuthor,
+  onUpdateAuthor,
+  onDeleteAuthor,
   onSetAuthorsError,
   onClearAuthorsError,
 } = authorsSlice.actions;

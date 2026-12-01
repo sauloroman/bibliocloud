@@ -1,12 +1,14 @@
-import { BookOpen, MapPin, User } from 'lucide-react';
+import { BookOpen, MapPin, Pencil, Trash2, User } from 'lucide-react';
 import type { Book } from '../../types/book.types';
 
 interface BookCardProps {
   book: Book;
   authorNames: string[];
+  onEdit: (book: Book) => void;
+  onDelete: (book: Book) => void;
 }
 
-export const BookCard = ({ book, authorNames }: BookCardProps) => {
+export const BookCard = ({ book, authorNames, onEdit, onDelete }: BookCardProps) => {
   const isAvailable = book.availableCopies > 0;
 
   return (
@@ -52,11 +54,32 @@ export const BookCard = ({ book, authorNames }: BookCardProps) => {
         </div>
       </div>
 
-      <div className="mt-4 flex items-center gap-1.5 border-t border-slate-100 pt-3 text-xs text-slate-500">
-        <MapPin className="h-3.5 w-3.5 text-slate-400" />
-        <span>
-          Pasillo {book.location?.aisle ?? '—'} · Estante {book.location?.shelf ?? '—'}
-        </span>
+      <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs text-slate-500">
+        <div className="flex items-center gap-1.5">
+          <MapPin className="h-3.5 w-3.5 text-slate-400" />
+          <span>
+            Pasillo {book.location?.aisle ?? '—'} · Estante {book.location?.shelf ?? '—'}
+          </span>
+        </div>
+
+        <div className="inline-flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => onEdit(book)}
+            aria-label={`Editar ${book.title}`}
+            className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-indigo-50 hover:text-indigo-600"
+          >
+            <Pencil className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => onDelete(book)}
+            aria-label={`Eliminar ${book.title}`}
+            className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-rose-50 hover:text-rose-600"
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+        </div>
       </div>
     </article>
   );

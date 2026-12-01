@@ -17,3 +17,33 @@ export interface Loan {
   items: LoanItem[];
   notes?: string;
 }
+
+export interface CreateLoanPayload {
+  studentId: string;
+  bookIds: string[];
+  loanDate?: string;
+  dueDate: string;
+  notes?: string;
+}
+
+export interface ReturnLoanItemInput {
+  bookId: string;
+  condition: ReturnCondition;
+}
+
+export interface ReturnLoanItemsPayload {
+  items: ReturnLoanItemInput[];
+  returnDate?: string;
+  notes?: string | null;
+}
+
+export interface UpdateLoanPayload {
+  dueDate?: string;
+  status?: Exclude<LoanStatus, 'returned'>;
+  notes?: string | null;
+}
+
+export interface MarkOverdueResult {
+  updatedCount: number;
+  loans: Loan[];
+}

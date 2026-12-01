@@ -1,13 +1,34 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { FilterCriteria } from '../types/query.types';
-import type { Student, StudentStatus } from '../types/student.types';
+import type {
+  CreateStudentPayload,
+  Student,
+  StudentStatus,
+  UpdateStudentPayload,
+} from '../types/student.types';
+import { useConfirmDialog } from './useConfirmDialog';
+import { useModal } from './useModal';
 import { useQueryControls } from './useQueryControls';
 import { useStudentsStore } from './useStudentsStore';
 
 export const useStudentsPage = () => {
-  const { students, total, page, totalPages, isLoading, errorMessage, startLoadingStudents } =
-    useStudentsStore();
+  const {
+    students,
+    total,
+    page,
+    totalPages,
+    isLoading,
+    isSaving,
+    errorMessage,
+    startLoadingStudents,
+    startSavingStudent,
+    startEditingStudent,
+    startRemovingStudent,
+  } = useStudentsStore();
+
   const [statusFilter, setStatusFilter] = useState<StudentStatus | ''>('');
+  const formModal = useModal<Student>('student-form');
+  const deleteDialog = useConfirmDialog<Student>('student-delete');
 
   const {
     searchTerm,
@@ -47,10 +68,34 @@ export const useStudentsPage = () => {
     });
   }, [debouncedSearch, statusFilter, sort, currentPage, limit, startLoadingStudents]);
 
-  const handleStatusChange = (status: StudentStatus | '') => {
-    setStatusFilter(status);
-    resetPage();
-  };
+  const handleStatusChange = useCallback(
+    (status: StudentStatus | '') => {
+      setStatusFilter(status);
+      resetPage();
+    },
+    [resetPage]
+  );
+
+  const handleSaveStudent = useCallback(
+    async (payload: CreateStudentPayload | UpdateStudentPayload) => {
+      if (formModal.selectedItem) {
+        await startEditingStudent(
+          formModal.selectedItem.id,
+          payload as UpdateStudentPayload
+        );
+      } else {
+        await startSavingStudent(payload as CreateStudentPayload);
+      }
+      formModal.close();
+    },
+    [formModal, startEditingStudent, startSavingStudent]
+  );
+
+  const handleConfirmDelete = useCallback(() => {
+    return deleteDialog.confirm(async (student) => {
+      await startRemovingStudent(student.id);
+    });
+  }, [deleteDialog, startRemovingStudent]);
 
   return {
     students,
@@ -58,13 +103,18 @@ export const useStudentsPage = () => {
     page,
     totalPages,
     isLoading,
+    isSaving,
     errorMessage,
     searchTerm,
     statusFilter,
     sort,
+    formModal,
+    deleteDialog,
     setPage,
     handleSearchChange,
     handleStatusChange,
     handleToggleSort,
+    handleSaveStudent,
+    handleConfirmDelete,
   };
 };

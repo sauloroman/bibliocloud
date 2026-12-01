@@ -1,14 +1,36 @@
 import { useCallback } from 'react';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { onClearLoansError } from '../store/slices/loans.slice';
-import { startGetLoanById, startGetLoans } from '../store/thunks/loans.thunks';
-import type { Loan } from '../types/loan.types';
+import {
+  startCreateLoan,
+  startDeleteLoan,
+  startGetLoanById,
+  startGetLoans,
+  startMarkOverdueLoans,
+  startReturnLoanItems,
+  startUpdateLoan,
+} from '../store/thunks/loans.thunks';
+import type {
+  CreateLoanPayload,
+  Loan,
+  ReturnLoanItemsPayload,
+  UpdateLoanPayload,
+} from '../types/loan.types';
 import type { QueryPayload } from '../types/query.types';
 
 export const useLoansStore = () => {
   const dispatch = useAppDispatch();
-  const { loans, selectedLoan, total, page, limit, totalPages, isLoading, errorMessage } =
-    useAppSelector((state) => state.loans);
+  const {
+    loans,
+    selectedLoan,
+    total,
+    page,
+    limit,
+    totalPages,
+    isLoading,
+    isSaving,
+    errorMessage,
+  } = useAppSelector((state) => state.loans);
 
   const startLoadingLoans = useCallback(
     (query?: QueryPayload<Loan>) => {
@@ -20,6 +42,38 @@ export const useLoansStore = () => {
   const startLoadingLoanById = useCallback(
     (id: string) => {
       return dispatch(startGetLoanById(id));
+    },
+    [dispatch]
+  );
+
+  const startSavingLoan = useCallback(
+    (payload: CreateLoanPayload) => {
+      return dispatch(startCreateLoan(payload));
+    },
+    [dispatch]
+  );
+
+  const startReturningLoanItems = useCallback(
+    (id: string, payload: ReturnLoanItemsPayload) => {
+      return dispatch(startReturnLoanItems(id, payload));
+    },
+    [dispatch]
+  );
+
+  const startEditingLoan = useCallback(
+    (id: string, payload: UpdateLoanPayload) => {
+      return dispatch(startUpdateLoan(id, payload));
+    },
+    [dispatch]
+  );
+
+  const startSyncingOverdueLoans = useCallback(() => {
+    return dispatch(startMarkOverdueLoans());
+  }, [dispatch]);
+
+  const startRemovingLoan = useCallback(
+    (id: string) => {
+      return dispatch(startDeleteLoan(id));
     },
     [dispatch]
   );
@@ -36,9 +90,15 @@ export const useLoansStore = () => {
     limit,
     totalPages,
     isLoading,
+    isSaving,
     errorMessage,
     startLoadingLoans,
     startLoadingLoanById,
+    startSavingLoan,
+    startReturningLoanItems,
+    startEditingLoan,
+    startSyncingOverdueLoans,
+    startRemovingLoan,
     clearLoansError,
   };
 };

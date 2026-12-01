@@ -1,90 +1,64 @@
+import { ClockAlert, Loader2, Plus } from 'lucide-react';
 import { useMemo } from 'react';
-import { DataTable, type TableColumn } from '../components/common/DataTable';
+import { AlertBanner } from '../components/common/AlertBanner';
+import { ConfirmDialog } from '../components/common/ConfirmDialog';
+import { DataTable } from '../components/common/DataTable';
 import { PageHeader } from '../components/common/PageHeader';
 import { Pagination } from '../components/common/Pagination';
 import { SearchBar } from '../components/common/SearchBar';
-import { LoanItemsList } from '../components/loans/LoanItemsList';
-import { LoanStatusBadge } from '../components/loans/LoanStatusBadge';
+import { LoanFormModal } from '../components/loans/LoanFormModal';
+import { ReturnLoanModal } from '../components/loans/ReturnLoanModal';
+import { getLoanColumns } from '../components/loans/loanColumns';
 import { useLoansPage } from '../hooks/useLoansPage';
-import type { Loan, LoanStatus } from '../types/loan.types';
-
-const formatDate = (value: string) => {
-  return new Date(value).toLocaleDateString('es-MX', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
-};
+import type { LoanStatus } from '../types/loan.types';
 
 export const LoansPage = () => {
   const {
     loans,
+    students,
+    books,
     studentMap,
     bookMap,
     total,
     page,
     totalPages,
     isLoading,
+    isSaving,
+    isSyncingOverdue,
     errorMessage,
+    overdueFeedback,
     searchTerm,
     statusFilter,
     sort,
+    formModal,
+    returnModal,
+    deleteDialog,
     setPage,
     handleSearchChange,
     handleStatusChange,
     handleToggleSort,
+    handleSaveLoan,
+    handleReturnLoanItems,
+    handleMarkOverdue,
+    clearOverdueFeedback,
+    handleConfirmDelete,
   } = useLoansPage();
 
-  const columns = useMemo<TableColumn<Loan>[]>(
-    () => [
-      {
-        key: 'studentId',
-        label: 'Alumno',
-        render: (loan) => {
-          const student = studentMap[loan.studentId];
-          if (!student) return <span className="font-mono text-xs">{loan.studentId}</span>;
-
-          return (
-            <div>
-              <p className="font-medium text-slate-900">{student.fullName}</p>
-              <p className="font-mono text-xs text-slate-400">{student.enrollmentCode}</p>
-            </div>
-          );
-        },
-      },
-      {
-        key: 'items',
-        label: 'Ejemplares prestados',
-        render: (loan) => <LoanItemsList items={loan.items} bookMap={bookMap} />,
-      },
-      {
-        key: 'loanDate',
-        label: 'Préstamo',
-        sortField: 'loanDate',
-        render: (loan) => formatDate(loan.loanDate),
-      },
-      {
-        key: 'dueDate',
-        label: 'Fecha límite',
-        sortField: 'dueDate',
-        render: (loan) => formatDate(loan.dueDate),
-      },
-      {
-        key: 'status',
-        label: 'Estado',
-        sortField: 'status',
-        render: (loan) => <LoanStatusBadge status={loan.status} />,
-      },
-      {
-        key: 'notes',
-        label: 'Notas',
-        render: (loan) => (
-          <p className="max-w-xs truncate text-xs text-slate-500">{loan.notes ?? '—'}</p>
-        ),
-      },
-    ],
-    [studentMap, bookMap]
+  const columns = useMemo(
+    () =>
+      getLoanColumns({
+        studentMap,
+        bookMap,
+        onReturn: returnModal.open,
+        onEdit: formModal.open,
+        onDelete: deleteDialog.requestConfirm,
+      }),
+    [studentMap, bookMap, returnModal.open, formModal.open, deleteDialog.requestConfirm]
   );
+
+  const deleteStudentName = deleteDialog.target
+    ? studentMap[deleteDialog.target.studentId]?.fullName ?? deleteDialog.target.studentId
+    : '';
 
   return (
     <section>
@@ -92,7 +66,43 @@ export const LoansPage = () => {
         title="Historial de Préstamos"
         description="Seguimiento de préstamos activos, devoluciones parciales, completadas y vencidas."
         totalLabel={`${total} préstamos`}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={isSyncingOverdue}
+              onClick={handleMarkOverdue}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 shadow-xs transition-colors hover:bg-slate-50 disabled:opacity-50"
+            >
+              {isSyncingOverdue ? (
+                <Loader2 className="h-4 w-4 animate-spin text-indigo-600" />
+              ) : (
+                <ClockAlert className="h-4 w-4 text-amber-600" />
+              )}
+              Marcar vencidos
+            </button>
+
+            <button
+              type="button"
+              onClick={() => formModal.open()}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-medium text-white shadow-xs transition-colors hover:bg-indigo-700"
+            >
+              <Plus className="h-4 w-4" />
+              Nuevo préstamo
+            </button>
+          </div>
+        }
       />
+
+      {overdueFeedback && (
+        <div className="mb-4">
+          <AlertBanner
+            variant={overdueFeedback.variant}
+            message={overdueFeedback.message}
+            onClose={clearOverdueFeedback}
+          />
+        </div>
+      )}
 
       <SearchBar
         value={searchTerm}
@@ -129,6 +139,38 @@ export const LoansPage = () => {
         totalPages={totalPages}
         total={total}
         onPageChange={setPage}
+      />
+
+      <LoanFormModal
+        isOpen={formModal.isOpen}
+        loan={formModal.selectedItem}
+        students={students}
+        books={books}
+        studentMap={studentMap}
+        bookMap={bookMap}
+        isSaving={isSaving}
+        onClose={formModal.close}
+        onSubmit={handleSaveLoan}
+      />
+
+      <ReturnLoanModal
+        isOpen={returnModal.isOpen}
+        loan={returnModal.selectedItem}
+        studentMap={studentMap}
+        bookMap={bookMap}
+        isSaving={isSaving}
+        onClose={returnModal.close}
+        onSubmit={handleReturnLoanItems}
+      />
+
+      <ConfirmDialog
+        isOpen={deleteDialog.isOpen}
+        title="Eliminar préstamo"
+        message={`¿Seguro que deseas eliminar el préstamo de "${deleteStudentName}"? Solo pueden eliminarse préstamos con todos los libros devueltos.`}
+        isLoading={deleteDialog.isConfirming}
+        errorMessage={deleteDialog.errorMessage}
+        onConfirm={handleConfirmDelete}
+        onCancel={deleteDialog.cancel}
       />
     </section>
   );

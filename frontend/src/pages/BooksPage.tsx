@@ -1,4 +1,7 @@
+import { Plus } from 'lucide-react';
 import { BookCardList } from '../components/books/BookCardList';
+import { BookFormModal } from '../components/books/BookFormModal';
+import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { PageHeader } from '../components/common/PageHeader';
 import { Pagination } from '../components/common/Pagination';
 import { SearchBar } from '../components/common/SearchBar';
@@ -7,17 +10,23 @@ import { useBooksPage } from '../hooks/useBooksPage';
 export const BooksPage = () => {
   const {
     books,
+    authors,
     authorMap,
     total,
     page,
     totalPages,
     isLoading,
+    isSaving,
     errorMessage,
     searchTerm,
     onlyAvailable,
+    formModal,
+    deleteDialog,
     setPage,
     handleSearchChange,
     handleToggleOnlyAvailable,
+    handleSaveBook,
+    handleConfirmDelete,
   } = useBooksPage();
 
   return (
@@ -26,6 +35,16 @@ export const BooksPage = () => {
         title="Catálogo de Libros"
         description="Consulta el acervo bibliográfico, su ubicación en estantería y ejemplares disponibles."
         totalLabel={`${total} libros`}
+        actions={
+          <button
+            type="button"
+            onClick={() => formModal.open()}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-medium text-white shadow-xs transition-colors hover:bg-indigo-700"
+          >
+            <Plus className="h-4 w-4" />
+            Nuevo libro
+          </button>
+        }
       />
 
       <SearchBar
@@ -49,6 +68,8 @@ export const BooksPage = () => {
         authorMap={authorMap}
         isLoading={isLoading}
         errorMessage={errorMessage}
+        onEdit={formModal.open}
+        onDelete={deleteDialog.requestConfirm}
       />
 
       <Pagination
@@ -56,6 +77,25 @@ export const BooksPage = () => {
         totalPages={totalPages}
         total={total}
         onPageChange={setPage}
+      />
+
+      <BookFormModal
+        isOpen={formModal.isOpen}
+        book={formModal.selectedItem}
+        authors={authors}
+        isSaving={isSaving}
+        onClose={formModal.close}
+        onSubmit={handleSaveBook}
+      />
+
+      <ConfirmDialog
+        isOpen={deleteDialog.isOpen}
+        title="Eliminar libro"
+        message={`¿Seguro que deseas eliminar "${deleteDialog.target?.title ?? ''}"? Esta acción no se puede deshacer.`}
+        isLoading={deleteDialog.isConfirming}
+        errorMessage={deleteDialog.errorMessage}
+        onConfirm={handleConfirmDelete}
+        onCancel={deleteDialog.cancel}
       />
     </section>
   );

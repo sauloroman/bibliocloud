@@ -1,51 +1,13 @@
-import { DataTable, type TableColumn } from '../components/common/DataTable';
+import { Plus } from 'lucide-react';
+import { useMemo } from 'react';
+import { AuthorFormModal } from '../components/authors/AuthorFormModal';
+import { getAuthorColumns } from '../components/authors/authorColumns';
+import { ConfirmDialog } from '../components/common/ConfirmDialog';
+import { DataTable } from '../components/common/DataTable';
 import { PageHeader } from '../components/common/PageHeader';
 import { Pagination } from '../components/common/Pagination';
 import { SearchBar } from '../components/common/SearchBar';
 import { useAuthorsPage } from '../hooks/useAuthorsPage';
-import type { Author } from '../types/author.types';
-
-const formatDate = (value?: string) => {
-  if (!value) return '—';
-  return new Date(value).toLocaleDateString('es-MX', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
-};
-
-const AUTHOR_COLUMNS: TableColumn<Author>[] = [
-  {
-    key: 'fullName',
-    label: 'Nombre',
-    sortField: 'fullName',
-    render: (author) => <span className="font-medium text-slate-900">{author.fullName}</span>,
-  },
-  {
-    key: 'nationality',
-    label: 'Nacionalidad',
-    sortField: 'nationality',
-    render: (author) => author.nationality,
-  },
-  {
-    key: 'birthDate',
-    label: 'Nacimiento',
-    render: (author) => formatDate(author.birthDate),
-  },
-  {
-    key: 'biography',
-    label: 'Biografía',
-    render: (author) => (
-      <p className="max-w-md truncate text-slate-500">{author.biography ?? '—'}</p>
-    ),
-  },
-  {
-    key: 'createdAt',
-    label: 'Registro',
-    sortField: 'createdAt',
-    render: (author) => formatDate(author.createdAt),
-  },
-];
 
 export const AuthorsPage = () => {
   const {
@@ -54,13 +16,27 @@ export const AuthorsPage = () => {
     page,
     totalPages,
     isLoading,
+    isSaving,
     errorMessage,
     searchTerm,
     sort,
+    formModal,
+    deleteDialog,
     setPage,
     handleSearchChange,
     handleToggleSort,
+    handleSaveAuthor,
+    handleConfirmDelete,
   } = useAuthorsPage();
+
+  const columns = useMemo(
+    () =>
+      getAuthorColumns({
+        onEdit: formModal.open,
+        onDelete: deleteDialog.requestConfirm,
+      }),
+    [formModal.open, deleteDialog.requestConfirm]
+  );
 
   return (
     <section>
@@ -68,6 +44,16 @@ export const AuthorsPage = () => {
         title="Autores"
         description="Directorio de autores registrados en el catálogo escolar."
         totalLabel={`${total} autores`}
+        actions={
+          <button
+            type="button"
+            onClick={() => formModal.open()}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-medium text-white shadow-xs transition-colors hover:bg-indigo-700"
+          >
+            <Plus className="h-4 w-4" />
+            Nuevo autor
+          </button>
+        }
       />
 
       <SearchBar
@@ -77,7 +63,7 @@ export const AuthorsPage = () => {
       />
 
       <DataTable
-        columns={AUTHOR_COLUMNS}
+        columns={columns}
         data={authors}
         rowKey={(author) => author.id}
         isLoading={isLoading}
@@ -92,6 +78,24 @@ export const AuthorsPage = () => {
         totalPages={totalPages}
         total={total}
         onPageChange={setPage}
+      />
+
+      <AuthorFormModal
+        isOpen={formModal.isOpen}
+        author={formModal.selectedItem}
+        isSaving={isSaving}
+        onClose={formModal.close}
+        onSubmit={handleSaveAuthor}
+      />
+
+      <ConfirmDialog
+        isOpen={deleteDialog.isOpen}
+        title="Eliminar autor"
+        message={`¿Seguro que deseas eliminar a "${deleteDialog.target?.fullName ?? ''}"? Esta acción no se puede deshacer.`}
+        isLoading={deleteDialog.isConfirming}
+        errorMessage={deleteDialog.errorMessage}
+        onConfirm={handleConfirmDelete}
+        onCancel={deleteDialog.cancel}
       />
     </section>
   );

@@ -1,51 +1,14 @@
-import { DataTable, type TableColumn } from '../components/common/DataTable';
+import { Plus } from 'lucide-react';
+import { useMemo } from 'react';
+import { ConfirmDialog } from '../components/common/ConfirmDialog';
+import { DataTable } from '../components/common/DataTable';
 import { PageHeader } from '../components/common/PageHeader';
 import { Pagination } from '../components/common/Pagination';
 import { SearchBar } from '../components/common/SearchBar';
-import { StudentStatusBadge } from '../components/students/StudentStatusBadge';
+import { StudentFormModal } from '../components/students/StudentFormModal';
+import { getStudentColumns } from '../components/students/studentColumns';
 import { useStudentsPage } from '../hooks/useStudentsPage';
-import type { Student, StudentStatus } from '../types/student.types';
-
-const STUDENT_COLUMNS: TableColumn<Student>[] = [
-  {
-    key: 'enrollmentCode',
-    label: 'Matrícula',
-    sortField: 'enrollmentCode',
-    render: (student) => (
-      <span className="font-mono text-xs font-semibold text-slate-900">
-        {student.enrollmentCode}
-      </span>
-    ),
-  },
-  {
-    key: 'fullName',
-    label: 'Alumno',
-    sortField: 'fullName',
-    render: (student) => <span className="font-medium text-slate-900">{student.fullName}</span>,
-  },
-  {
-    key: 'email',
-    label: 'Correo',
-    render: (student) => <span className="text-slate-500">{student.email}</span>,
-  },
-  {
-    key: 'program',
-    label: 'Carrera',
-    sortField: 'program',
-    render: (student) => student.program,
-  },
-  {
-    key: 'term',
-    label: 'Grado',
-    render: (student) => student.term,
-  },
-  {
-    key: 'status',
-    label: 'Estado',
-    sortField: 'status',
-    render: (student) => <StudentStatusBadge status={student.status} />,
-  },
-];
+import type { StudentStatus } from '../types/student.types';
 
 export const StudentsPage = () => {
   const {
@@ -54,22 +17,46 @@ export const StudentsPage = () => {
     page,
     totalPages,
     isLoading,
+    isSaving,
     errorMessage,
     searchTerm,
     statusFilter,
     sort,
+    formModal,
+    deleteDialog,
     setPage,
     handleSearchChange,
     handleStatusChange,
     handleToggleSort,
+    handleSaveStudent,
+    handleConfirmDelete,
   } = useStudentsPage();
+
+  const columns = useMemo(
+    () =>
+      getStudentColumns({
+        onEdit: formModal.open,
+        onDelete: deleteDialog.requestConfirm,
+      }),
+    [formModal.open, deleteDialog.requestConfirm]
+  );
 
   return (
     <section>
       <PageHeader
         title="Padrón de Alumnos"
-        description="Consulta alumnos por matrícula o nombre y verifica el estado de su cuenta."
+        description="Consulta alumnos por matrícula o nombre y gestiona el estado de su cuenta."
         totalLabel={`${total} alumnos`}
+        actions={
+          <button
+            type="button"
+            onClick={() => formModal.open()}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-medium text-white shadow-xs transition-colors hover:bg-indigo-700"
+          >
+            <Plus className="h-4 w-4" />
+            Nuevo alumno
+          </button>
+        }
       />
 
       <SearchBar
@@ -90,7 +77,7 @@ export const StudentsPage = () => {
       </SearchBar>
 
       <DataTable
-        columns={STUDENT_COLUMNS}
+        columns={columns}
         data={students}
         rowKey={(student) => student.id}
         isLoading={isLoading}
@@ -105,6 +92,24 @@ export const StudentsPage = () => {
         totalPages={totalPages}
         total={total}
         onPageChange={setPage}
+      />
+
+      <StudentFormModal
+        isOpen={formModal.isOpen}
+        student={formModal.selectedItem}
+        isSaving={isSaving}
+        onClose={formModal.close}
+        onSubmit={handleSaveStudent}
+      />
+
+      <ConfirmDialog
+        isOpen={deleteDialog.isOpen}
+        title="Eliminar alumno"
+        message={`¿Seguro que deseas eliminar a "${deleteDialog.target?.fullName ?? ''}" (${deleteDialog.target?.enrollmentCode ?? ''})?`}
+        isLoading={deleteDialog.isConfirming}
+        errorMessage={deleteDialog.errorMessage}
+        onConfirm={handleConfirmDelete}
+        onCancel={deleteDialog.cancel}
       />
     </section>
   );

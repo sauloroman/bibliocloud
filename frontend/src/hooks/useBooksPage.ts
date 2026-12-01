@@ -1,15 +1,31 @@
-import { useEffect, useMemo, useState } from 'react';
-import type { Book } from '../types/book.types';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { Book, CreateBookPayload, UpdateBookPayload } from '../types/book.types';
 import type { FilterCriteria } from '../types/query.types';
 import { useAuthorsStore } from './useAuthorsStore';
 import { useBooksStore } from './useBooksStore';
+import { useConfirmDialog } from './useConfirmDialog';
+import { useModal } from './useModal';
 import { useQueryControls } from './useQueryControls';
 
 export const useBooksPage = () => {
-  const { books, total, page, totalPages, isLoading, errorMessage, startLoadingBooks } =
-    useBooksStore();
+  const {
+    books,
+    total,
+    page,
+    totalPages,
+    isLoading,
+    isSaving,
+    errorMessage,
+    startLoadingBooks,
+    startSavingBook,
+    startEditingBook,
+    startRemovingBook,
+  } = useBooksStore();
   const { authors, startLoadingAuthors } = useAuthorsStore();
   const [onlyAvailable, setOnlyAvailable] = useState(false);
+
+  const formModal = useModal<Book>('book-form');
+  const deleteDialog = useConfirmDialog<Book>('book-delete');
 
   const {
     searchTerm,
@@ -58,23 +74,50 @@ export const useBooksPage = () => {
     }, {});
   }, [authors]);
 
-  const handleToggleOnlyAvailable = (checked: boolean) => {
-    setOnlyAvailable(checked);
-    resetPage();
-  };
+  const handleToggleOnlyAvailable = useCallback(
+    (checked: boolean) => {
+      setOnlyAvailable(checked);
+      resetPage();
+    },
+    [resetPage]
+  );
+
+  const handleSaveBook = useCallback(
+    async (payload: CreateBookPayload | UpdateBookPayload) => {
+      if (formModal.selectedItem) {
+        await startEditingBook(formModal.selectedItem.id, payload as UpdateBookPayload);
+      } else {
+        await startSavingBook(payload as CreateBookPayload);
+      }
+      formModal.close();
+    },
+    [formModal, startEditingBook, startSavingBook]
+  );
+
+  const handleConfirmDelete = useCallback(() => {
+    return deleteDialog.confirm(async (book) => {
+      await startRemovingBook(book.id);
+    });
+  }, [deleteDialog, startRemovingBook]);
 
   return {
     books,
+    authors,
     authorMap,
     total,
     page,
     totalPages,
     isLoading,
+    isSaving,
     errorMessage,
     searchTerm,
     onlyAvailable,
+    formModal,
+    deleteDialog,
     setPage,
     handleSearchChange,
     handleToggleOnlyAvailable,
+    handleSaveBook,
+    handleConfirmDelete,
   };
 };

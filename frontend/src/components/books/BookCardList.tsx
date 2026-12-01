@@ -8,6 +8,8 @@ interface BookCardListProps {
   isLoading: boolean;
   errorMessage: string | null;
   emptyMessage?: string;
+  onEdit: (book: Book) => void;
+  onDelete: (book: Book) => void;
 }
 
 export const BookCardList = ({
@@ -16,6 +18,8 @@ export const BookCardList = ({
   isLoading,
   errorMessage,
   emptyMessage = 'No se encontraron libros con los filtros actuales.',
+  onEdit,
+  onDelete,
 }: BookCardListProps) => {
   if (errorMessage) {
     return (
@@ -29,7 +33,7 @@ export const BookCardList = ({
     return (
       <div className="flex items-center justify-center rounded-xl border border-slate-200 bg-white py-14 text-sm text-slate-500">
         <Loader2 className="mr-2 h-4 w-4 animate-spin text-indigo-600" />
-        Cargando libros desde MongoDB Atlas...
+        Cargando libros...
       </div>
     );
   }
@@ -49,6 +53,8 @@ export const BookCardList = ({
           key={book.id}
           book={book}
           authorNames={(book.authorIds ?? []).map((id) => authorMap[id] ?? id)}
+          onEdit={onEdit}
+          onDelete={onDelete}
         />
       ))}
     </div>

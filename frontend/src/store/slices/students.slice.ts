@@ -10,6 +10,7 @@ export interface StudentsState {
   limit: number;
   totalPages: number;
   isLoading: boolean;
+  isSaving: boolean;
   errorMessage: string | null;
 }
 
@@ -21,6 +22,7 @@ const initialState: StudentsState = {
   limit: 20,
   totalPages: 0,
   isLoading: false,
+  isSaving: false,
   errorMessage: null,
 };
 
@@ -46,8 +48,37 @@ export const studentsSlice = createSlice({
       state.isLoading = false;
       state.errorMessage = null;
     },
+    onStartSavingStudent: (state) => {
+      state.isSaving = true;
+    },
+    onStopSavingStudent: (state) => {
+      state.isSaving = false;
+    },
+    onAddStudent: (state, { payload }: PayloadAction<Student>) => {
+      state.students.unshift(payload);
+      state.total += 1;
+      state.isSaving = false;
+    },
+    onUpdateStudent: (state, { payload }: PayloadAction<Student>) => {
+      state.students = state.students.map((student) =>
+        student.id === payload.id ? payload : student
+      );
+      if (state.selectedStudent?.id === payload.id) {
+        state.selectedStudent = payload;
+      }
+      state.isSaving = false;
+    },
+    onDeleteStudent: (state, { payload }: PayloadAction<string>) => {
+      state.students = state.students.filter((student) => student.id !== payload);
+      state.total = Math.max(0, state.total - 1);
+      if (state.selectedStudent?.id === payload) {
+        state.selectedStudent = null;
+      }
+      state.isSaving = false;
+    },
     onSetStudentsError: (state, { payload }: PayloadAction<string>) => {
       state.isLoading = false;
+      state.isSaving = false;
       state.errorMessage = payload;
     },
     onClearStudentsError: (state) => {
@@ -60,6 +91,11 @@ export const {
   onStartLoadingStudents,
   onSetStudents,
   onSetSelectedStudent,
+  onStartSavingStudent,
+  onStopSavingStudent,
+  onAddStudent,
+  onUpdateStudent,
+  onDeleteStudent,
   onSetStudentsError,
   onClearStudentsError,
 } = studentsSlice.actions;
